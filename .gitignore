@@ -7,3 +7,4 @@ local_data/
 *.pt
 *.mp4
 *.zip
+/prompt_evals/

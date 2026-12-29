@@ -104,7 +104,7 @@ python main.py --help
 | [`runner.py`](runner.py), [`learner.py`](learner.py) | 실기 주행 루프, DQN과 SQLite 리플레이 |
 | [`progress.py`](progress.py), [`driving_events.py`](driving_events.py), [`bridge/finish.py`](bridge/finish.py) | 진행도, 보상 이벤트, 3랩 완주 확인 |
 | [`sessions.py`](sessions.py), [`telemetry.py`](telemetry.py), [`dashboard.py`](dashboard.py) | 체크포인트·로그 저장, 텔레메트리, 읽기 전용 대시보드 |
-| [`tests/`](tests/), [`prompt_evals/`](prompt_evals/) | 코드 회귀 테스트와 개발 프롬프트 평가 |
+| [`tests/`](tests/) | 코드 회귀 테스트 |
 
 모델 입력은 84×84 회색조 프레임 네 장입니다. 21개 행동의 Q값을 계산하며 유효 전이 5,000건부터 기본 4건마다 업데이트합니다. 보상은 `100 × 진행도 변화 − 0.002`를 바탕으로 브레이크, 오프로드, 복구, R 입력과 검증된 완주를 반영합니다. 미니맵은 진행도 추정치이며 관측이 불확실한 전이는 저장에서 제외합니다. [학습과 보상 기본값](config.yaml)
 
@@ -226,7 +226,7 @@ python main.py --help
 | [`runner.py`](runner.py), [`learner.py`](learner.py) | Physical-console rollout loop, DQN, and SQLite replay |
 | [`progress.py`](progress.py), [`driving_events.py`](driving_events.py), [`bridge/finish.py`](bridge/finish.py) | Progress, reward events, and three-lap finish verification |
 | [`sessions.py`](sessions.py), [`telemetry.py`](telemetry.py), [`dashboard.py`](dashboard.py) | Checkpoints and logs, telemetry, and a read-only local dashboard |
-| [`tests/`](tests/), [`prompt_evals/`](prompt_evals/) | Regression tests and development prompt evaluation |
+| [`tests/`](tests/) | Regression tests |
 
 The model receives four 84×84 grayscale frames and scores 21 actions. By default, updates begin after 5,000 valid transitions and run every four transitions. The base reward is `100 × change in progress − 0.002`, with adjustments for braking, off-track driving, recovery, R-button input, and a verified finish. Minimap progress is an estimate, and uncertain observations are excluded from replay. [Training and reward defaults](config.yaml)
 
