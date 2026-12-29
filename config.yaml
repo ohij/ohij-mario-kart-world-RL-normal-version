@@ -1,0 +1,23 @@
+# Mario Bros. Circuit / 150cc / offline time trial / assists off
+storage: 'local_data/simple_rl'
+device: auto
+episode_seconds: 30
+action_ms: 150
+batch_size: 32
+capacity: 100000
+warmup: 5000
+decay_steps: 145000
+epsilon_min: 0.10
+learning_rate: 0.0001
+gamma: 0.995
+train_every: 4
+target_every: 1000
+min_marker_score: 0.58
+brake_cost: 0.01
+offroad_cost: 0.35
+rescue_cost: 2.0
+r_hold_bonus: 0.006
+r_repeat_cost: 0.02
+r_repeat_window_ms: 750
+min_coverage: 0.50
+seed: 20261223
