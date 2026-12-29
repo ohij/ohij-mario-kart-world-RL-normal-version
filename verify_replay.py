@@ -23,7 +23,7 @@ def verify():
         cfg.update(warmup=64, capacity=1024)
         agent = Agent(tmp, cfg, "train")
         before = agent.model[-1].weight.detach().clone()
-        conn = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
+        conn = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             rows = conn.execute(
                 "SELECT frames,action,reward,terminal,truncated FROM replay ORDER BY id LIMIT 512"
