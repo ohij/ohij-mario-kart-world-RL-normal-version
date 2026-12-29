@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mario Kart World · RL 모니터</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><div><small>MARIO KART WORLD</small><h1>RL 주행 모니터</h1></div></div>
+  <output id="connection" class="connection" aria-live="polite">연결 중</output>
+</header>
+<main>
+  <form class="filters" id="filters">
+    <label>데이터 그룹<select id="group"><option value="train">기본 학습</option><option value="explore">경로 탐색</option><option value="random">무작위 주행</option></select></label>
+    <label>주행 유형<select id="view"><option value="run">기본 기록</option><option value="evaluation">평가 기록</option></select></label>
+    <label>세션<select id="session"></select></label>
+    <label>에피소드<select id="episode"></select></label>
+    <label class="toggle"><input id="follow" type="checkbox" checked> 최신 기록 따라가기</label>
+  </form>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <section class="metrics" aria-label="에피소드 지표">
+    <div><span>누적 보상</span><strong id="total">—</strong></div>
+    <div><span>최고 진행도</span><strong id="peak">—</strong></div>
+    <div><span>유효 행동 비율</span><strong id="coverage">—</strong></div>
+    <div><span>탐색 확률 ε</span><strong id="epsilon">—</strong></div>
+    <div><span>누적 전이 · 업데이트</span><strong id="updates">—</strong></div>
+  </section>
+  <div class="columns">
+    <div class="column">
+      <section class="panel">
+        <div class="section-head"><h2>주행 화면</h2><span id="video-label" class="muted"></span><a id="original" class="muted" hidden>원본 MP4</a></div>
+        <div class="screen">
+          <img id="preview" alt="현재 에피소드의 캡처 프레임" hidden>
+          <video id="video" controls playsinline preload="metadata" hidden></video>
+          <p id="no-video">이 에피소드의 주행 화면이 없습니다.</p>
+        </div>
+        <figure id="stack-wrap" hidden>
+          <figcaption>DQN 입력 · 회색조 84×84 × 4 · 과거 → 현재</figcaption>
+          <img id="stack" alt="신경망이 입력으로 받은 연속된 회색조 프레임 네 장">
+        </figure>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>행동 타임라인</h2><span id="row-position" class="muted"></span></div>
+        <div class="legend"><span class="cyan">진행도 (%)</span><span class="yellow">누적 보상</span><span class="red">보상 제외</span></div>
+        <canvas id="timeline" aria-label="에피소드 진행도와 누적 보상 그래프"></canvas>
+        <div class="timeline-control">
+          <button id="prev" type="button" aria-label="이전 행동">‹</button>
+          <input id="cursor" type="range" min="0" max="0" value="0" aria-label="행동 선택">
+          <button id="next" type="button" aria-label="다음 행동">›</button>
+        </div>
+        <div id="actions-log" class="log"></div>
+      </section>
+    </div>
+    <div class="column">
+      <section class="panel">
+        <div class="section-head"><h2>컨트롤러 입력</h2><span id="policy-kind" class="badge">—</span></div>
+        <div class="keys">
+          <div class="key" id="key-a">A <span>가속</span></div><div class="key" id="key-b">B <span>브레이크</span></div><div class="key" id="key-r">R <span>드리프트</span></div>
+          <div class="steer"><span>조향 스틱 X</span><div class="track"><i id="stick"></i></div><strong id="steering">—</strong></div>
+        </div>
+        <dl id="control-facts"></dl>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>보상 계산</h2><strong class="reward" id="step-reward">—</strong></div>
+        <p class="formula">진행도 변화 × 100 − 행동 비용 + 완주 보너스 − 패널티</p>
+        <dl id="reward-facts"></dl>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>신경망 Q값</h2><span id="q-note" class="muted"></span></div>
+        <div id="q-values" class="q-values"></div>
+      </section>
+    </div>
+  </div>
+  <div class="columns secondary">
+    <section class="panel"><div class="section-head"><h2>화면 인식과 진행도</h2></div><dl id="hud-facts"></dl></section>
+    <section class="panel"><div class="section-head"><h2>리플레이와 학습 업데이트</h2></div><dl id="learning-facts"></dl></section>
+  </div>
+  <section class="panel"><div class="section-head"><h2>최근 에피소드</h2><span class="muted">최근 160개 · 선택하면 해당 상세 기록 열기</span></div><div class="legend"><span class="cyan">최고 진행도 (%)</span><span class="yellow">누적 보상</span></div><canvas id="trend" aria-label="최근 에피소드별 최고 진행도와 누적 보상"></canvas><div id="recent" class="log"></div></section>
+</main>
+</body></html>

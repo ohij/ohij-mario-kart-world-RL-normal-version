@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "confirmed": true,
+  "confirmation": "operator, 2026-12-23",
+  "course": "Mario Bros. Circuit",
+  "character": "스우푸",
+  "vehicle": "마하레이서",
+  "class": "150cc",
+  "mode": "offline-time-trial",
+  "smart_steering": false,
+  "auto_accelerate": false,
+  "gyro": false
+}
+

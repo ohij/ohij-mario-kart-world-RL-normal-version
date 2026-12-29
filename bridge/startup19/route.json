@@ -1,0 +1,642 @@
+{
+  "steps": [
+    {
+      "name": "usb_registered",
+      "image": "usb_registered.png",
+      "regions": [
+        [
+          100,
+          100,
+          610,
+          345
+        ],
+        [
+          50,
+          350,
+          680,
+          398
+        ]
+      ],
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "controller_settings"
+      ]
+    },
+    {
+      "name": "controller_settings",
+      "image": "controller_settings.png",
+      "regions": [
+        [
+          485,
+          80,
+          690,
+          140
+        ],
+        [
+          35,
+          15,
+          160,
+          45
+        ]
+      ],
+      "action": {
+        "buttons": [
+          "B"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "home_controller"
+      ]
+    },
+    {
+      "name": "home_controller",
+      "image": "home_controller.png",
+      "regions": [
+        [
+          145,
+          295,
+          385,
+          335
+        ],
+        [
+          401,
+          342,
+          462,
+          360
+        ]
+      ],
+      "action": {
+        "buttons": [],
+        "dpad": 0,
+        "ms": 150
+      },
+      "next": [
+        "home_third",
+        "home_second",
+        "home_world",
+        "home_move_left"
+      ]
+    },
+    {
+      "name": "home_third",
+      "image": "home_third.png",
+      "regions": [
+        [
+          365,
+          85,
+          505,
+          108
+        ],
+        [
+          360,
+          110,
+          510,
+          295
+        ]
+      ],
+      "action": {
+        "buttons": [],
+        "dpad": 6,
+        "ms": 150
+      },
+      "next": [
+        "home_second",
+        "home_world",
+        "home_move_left"
+      ]
+    },
+    {
+      "name": "home_second",
+      "image": "home_second.png",
+      "regions": [
+        [
+          210,
+          85,
+          360,
+          108
+        ],
+        [
+          210,
+          110,
+          360,
+          295
+        ]
+      ],
+      "action": {
+        "buttons": [],
+        "dpad": 6,
+        "ms": 150
+      },
+      "next": [
+        "home_world"
+      ]
+    },
+    {
+      "name": "home_world",
+      "image": "home_world.png",
+      "regions": [
+        [
+          70,
+          85,
+          205,
+          108
+        ],
+        [
+          55,
+          110,
+          208,
+          210
+        ]
+      ],
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "user_selected",
+        "game_title",
+        "game_main",
+        "game_single",
+        "grid",
+        "race",
+        "resume",
+        "restart",
+        "retry"
+      ]
+    },
+    {
+      "name": "user_selected",
+      "image": "user_selected.png",
+      "regions": [
+        [
+          35,
+          182,
+          370,
+          215
+        ],
+        [
+          240,
+          232,
+          320,
+          315
+        ]
+      ],
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "game_title",
+        "game_main",
+        "game_single"
+      ]
+    },
+    {
+      "name": "game_title",
+      "image": "game_title.png",
+      "regions": [
+        [
+          220,
+          58,
+          500,
+          94
+        ],
+        [
+          255,
+          367,
+          470,
+          387
+        ]
+      ],
+      "action": {
+        "buttons": [
+          "L",
+          "R"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "game_main",
+        "game_single"
+      ],
+      "matching": "white_text"
+    },
+    {
+      "name": "game_main",
+      "image": "game_main.png",
+      "regions": [
+        [
+          25,
+          45,
+          78,
+          95
+        ],
+        [
+          85,
+          112,
+          170,
+          140
+        ]
+      ],
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "game_single",
+        "single_survival",
+        "single_time_trial",
+        "single_vs_up"
+      ],
+      "matching": "white_text"
+    },
+    {
+      "name": "game_single",
+      "image": "game_single.png",
+      "regions": [
+        [
+          78,
+          65,
+          153,
+          90
+        ]
+      ],
+      "action": {
+        "buttons": [],
+        "dpad": 4,
+        "ms": 150
+      },
+      "next": [
+        "single_survival"
+      ],
+      "matching": "yellow_text"
+    },
+    {
+      "name": "single_survival",
+      "image": "single_survival.png",
+      "regions": [
+        [
+          80,
+          140,
+          153,
+          163
+        ]
+      ],
+      "matching": "yellow_text",
+      "action": {
+        "buttons": [],
+        "dpad": 4,
+        "ms": 150
+      },
+      "next": [
+        "single_time_trial"
+      ]
+    },
+    {
+      "name": "controller_order",
+      "image": "controller_order.png",
+      "regions": [
+        [
+          65,
+          158,
+          208,
+          303
+        ],
+        [
+          185,
+          110,
+          530,
+          142
+        ],
+        [
+          260,
+          316,
+          465,
+          344
+        ]
+      ],
+      "matching": "pixels",
+      "action": {
+        "buttons": [
+          "L",
+          "R"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "usb_registered"
+      ]
+    },
+    {
+      "name": "game_multi_up",
+      "image": "game_multi_up.png",
+      "regions": [
+        [
+          84,
+          112,
+          169,
+          140
+        ]
+      ],
+      "matching": "yellow_text",
+      "action": {
+        "buttons": [],
+        "dpad": 0,
+        "ms": 150
+      },
+      "next": [
+        "game_main"
+      ]
+    },
+    {
+      "name": "single_vs_up",
+      "image": "single_vs_up.png",
+      "regions": [
+        [
+          90,
+          263,
+          160,
+          285
+        ]
+      ],
+      "matching": "yellow_text",
+      "action": {
+        "buttons": [],
+        "dpad": 0,
+        "ms": 150
+      },
+      "next": [
+        "single_time_trial"
+      ]
+    },
+    {
+      "name": "single_time_trial",
+      "image": "single_time_trial.png",
+      "regions": [
+        [
+          80,
+          205,
+          150,
+          230
+        ]
+      ],
+      "matching": "yellow_text",
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "character_selected"
+      ]
+    },
+    {
+      "name": "character_selected",
+      "image": "character_selected.png",
+      "regions": [
+        [
+          525,
+          305,
+          600,
+          335
+        ]
+      ],
+      "matching": "yellow_text",
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "vehicle_selected"
+      ]
+    },
+    {
+      "name": "vehicle_selected",
+      "image": "vehicle_selected.png",
+      "regions": [
+        [
+          505,
+          305,
+          611,
+          337
+        ]
+      ],
+      "matching": "yellow_text",
+      "action": {
+        "buttons": [
+          "X"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "vehicle_settings"
+      ]
+    },
+    {
+      "name": "vehicle_settings",
+      "image": "vehicle_settings.png",
+      "regions": [
+        [
+          145,
+          100,
+          575,
+          235
+        ]
+      ],
+      "matching": "pixels",
+      "action": {
+        "buttons": [
+          "B"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "vehicle_confirm"
+      ]
+    },
+    {
+      "name": "vehicle_confirm",
+      "image": "vehicle_selected.png",
+      "regions": [
+        [
+          505,
+          305,
+          611,
+          337
+        ]
+      ],
+      "matching": "yellow_text",
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "ms": 150
+      },
+      "next": [
+        "course_map",
+        "course_selected"
+      ],
+      "entry": false
+    },
+    {
+      "name": "course_selected",
+      "image": "course_selected.png",
+      "regions": [
+        [
+          307,
+          136,
+          401,
+          153
+        ]
+      ],
+      "matching": "template",
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "circuit_variant",
+        "solo_menu",
+        "ghost_menu"
+      ]
+    },
+    {
+      "name": "circuit_variant",
+      "image": "circuit_variant.png",
+      "regions": [
+        [
+          45,
+          183,
+          266,
+          206
+        ]
+      ],
+      "matching": "pixels",
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "solo_menu",
+        "ghost_menu"
+      ]
+    },
+    {
+      "name": "ghost_menu",
+      "image": "ghost_menu.png",
+      "regions": [
+        [
+          70,
+          148,
+          237,
+          170
+        ],
+        [
+          64,
+          226,
+          241,
+          253
+        ]
+      ],
+      "matching": "pixels",
+      "action": {
+        "buttons": [],
+        "dpad": 0,
+        "ms": 150
+      },
+      "next": [
+        "solo_menu"
+      ]
+    },
+    {
+      "name": "solo_menu",
+      "image": "solo_menu.png",
+      "regions": [
+        [
+          70,
+          148,
+          237,
+          170
+        ],
+        [
+          64,
+          189,
+          241,
+          216
+        ]
+      ],
+      "matching": "pixels",
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "start_confirm"
+      ]
+    },
+    {
+      "name": "start_confirm",
+      "image": "start_confirm.png",
+      "regions": [
+        [
+          235,
+          112,
+          490,
+          143
+        ],
+        [
+          280,
+          175,
+          440,
+          270
+        ]
+      ],
+      "matching": "white_text",
+      "action": {
+        "buttons": [
+          "A"
+        ],
+        "dpad": 8,
+        "ms": 150
+      },
+      "next": [
+        "grid"
+      ]
+    }
+  ]
+}
