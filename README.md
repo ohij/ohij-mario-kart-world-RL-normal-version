@@ -1,126 +1,245 @@
-# Mario Kart World · Switch 2 실기 강화학습
+# Mario Kart World RL · Nintendo Switch 2
 
-사람의 플레이 기록 없이, 실제 Switch 2 화면과 주행 보상으로 AI를 학습시킵니다. 목표는 Mario Bros. Circuit 150cc 오프라인 타임어택에서 3랩을 안정적으로 완주한 뒤, 같은 조건의 세계 기록보다 빠른 기록을 만드는 것입니다. 이후에는 실기에서 배운 관측·보상 설계와 오류 분석을 로봇 강화학습에 적용하고 싶습니다.
+[한국어](#한국어) · [English](#english)
 
-- **실기 연결** · PC가 캡처 화면을 보고 ESP32-S3를 통해 컨트롤러 입력을 보냅니다.
-- **학습** · 화면 4장을 받는 DQN이 행동 21개를 고릅니다. 유효한 주행 경험을 저장하고 GPU에서 다시 학습합니다.
-- **디버깅** · 주행 영상과 입력, 보상을 한 타임라인에서 비교합니다. 놓치던 카트 복구를 감지하도록 보상 판정을 수정했고, 실기 로그에서 복구 감점 −2점을 확인했습니다.
-- **진행 상황** · 2026-12-29 19:38 KST 기준 활성 실기 세션은 유효 주행 경험 30,712건과 학습 업데이트 6,429회를 기록했습니다. 3랩 완주와 세계 기록 경신은 진행 중인 목표입니다.
+## 한국어
 
-게임 실행 파일과 펌웨어는 별도로 준비합니다. 화면 인식에 쓰는 캘리브레이션 자료는 `bridge/`에 있습니다. 학습 체크포인트와 주행 경험은 실행 중 `local_data/`에 생성됩니다.
+실제 Nintendo Switch 2에서 실행되는 Mario Kart World를 화면 기반 DQN으로 주행하는 Windows 프로젝트입니다. 캡처 프레임으로 행동을 고르고 ESP32-S3를 통해 USB 컨트롤러 입력을 보냅니다. HUD와 미니맵에서 진행도와 주행 이벤트를 추정해 보상을 계산합니다.
 
-### 설치 및 실기 연결
+### 1. PC 환경 설정
 
-Windows, Python 3.10, FFmpeg, GC311G2, PABotBase2 설정을 마친 ESP32-S3 기준입니다. CUDA 환경은 설치할 PyTorch 빌드에 맞춥니다.
+Windows x64와 Python 3.10을 기준으로 합니다. Git과 Python을 설치한 후 저장소를 복제하고 가상환경을 만듭니다. 아래 테스트에는 콘솔이나 컨트롤러가 필요 없습니다. PowerShell에서 가상환경 활성화가 제한되면 명령 프롬프트에서 `.venv\Scripts\activate.bat`를 실행한 뒤 해당 창에서 설치와 실행을 이어갑니다.
 
 ```powershell
+git clone https://github.com/ohij/ohij-mario-kart-world-RL-normal-version.git
+cd ohij-mario-kart-world-RL-normal-version
+py -3.10 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m serial.tools.list_ports -v
-$env:MKW_RL_COM_PORT = 'COM5'
-$env:MKW_RL_CONTROLLER_SERIAL = '본인 CH343의 SER 값'
-python -m unittest discover -s tests -q
-```
-
-## 한 번에 시작하기
-
-1. GC311G2와 ESP32-S3를 연결한다. COM5를 점유한 SerialPrograms와 캡처보드를 사용하는 OBS 소스를 끈다. Switch 2에서 **컨트롤러 → 잡는 방법/순서 변경**을 열고 1P 칸을 비워 둔다.
-2. 이 폴더에서 PowerShell을 열어 아래 한 줄을 실행한다.
-
-```powershell
-.\Run_Current.cmd
-```
-
-기본 실험은 30초씩 50회다. 첫 화면 확인 → 가상 패드 L+R → USB 1P 표시 확인 → HOME → 게임 → 오프라인 타임어택 → 출발선 확인 → 주행 → 저장 → 재시작을 한 프로세스가 맡는다. 기본 시작 모드는 컨트롤러 등록, 같은 코스의 주행·일시정지·재시작, 재도전, 출발선 화면을 감지한다. 중단 후 주행 화면에서 같은 명령을 실행하면 기존 체크포인트와 리플레이를 불러오고, 화면을 확인해 출발선으로 돌아간다. 요청한 에피소드 수는 이번 실행에서 정상적으로 끝낼 시도 수다. 마지막 주행 종료 후 입력을 해제하면 게임 내 타이머는 계속 갈 수 있다. 도중에 중단하려면 Ctrl+C를 한 번 누른 뒤 저장을 기다린다.
-
-한국어 화면과 등록된 HOME 배치, 마리오브라더스 서킷, 스우푸·마하레이서, 150cc, 스마트 핸들·자동 가속·자이로 OFF가 기준이다. 선택 화면은 이전 프로젝트의 템플릿과 대조한다. 재개 시 차량과 설정값은 다시 읽을 수 없으므로 같은 조건인 오프라인 타임어택에서만 사용한다. 자동화는 등록된 메뉴 경로에서만 동작하며 알 수 없는 화면에서는 멈춘다. 두 프로젝트를 동시에 실행하지 않는다.
-
-| 목적 | 명령 |
-|---|---|
-| 기본 학습 | `.\Run_Current.cmd` |
-| 횟수·시간 지정 | `.\Run_Current.cmd --episodes 100 --seconds 30` |
-| 보드가 이미 1P이고 같은 코스에서 주행 중 또는 재도전 메뉴 | `.\Run_Current.cmd --start resume` |
-| 1P 등록이 끝나고 출발선에 정지한 상태 | `.\Run_Current.cmd --start grid` |
-| 순수 무작위 비교군, 학습 데이터 분리 | `.\Run_Random.cmd --episodes 10` |
-| 학습된 정책만 평가, 탐색 및 갱신 없음 | `.\Run_Evaluation.cmd --episodes 10` |
-| 우수 경로 앞부분을 재현하는 별도 실험 | `.\Run_Explore.cmd` |
-| 경로 실험 정책만 평가 | `python main.py eval-explore --episodes 10` |
-| 최근 최대 100회 지표, 실기 입력 없음 | `.\Stats.cmd` |
-| 장치 목록·설정 확인 | `.\Check.cmd` |
-| 캡처 화면만 판독 | `.\Screen.cmd` |
-| 기존 세션을 보존하고 새 학습 ID 생성 | `.\Reset_Simple_RL.cmd` |
-
-## 무엇이 학습되는가
-
-- CNN은 84×84 흑백 관측 4장을 받아 21개 행동의 Q값을 출력한다. 첫 프레임은 4번 복제하고 이후 결정 시점마다 한 장씩 교체한다. 도로 검출, 자동 가속, 사람의 입력, 이전 SAC 가중치를 쓰지 않는다.
-- 기본 18개는 페달 없음/A/B × 왼쪽/중앙/오른쪽 × R 해제/누름이다. 기본 유지 시간은 150ms다. 추가 3개는 A+R을 왼쪽 또는 오른쪽 스틱과 함께 650ms 유지하거나 중앙 스틱에서 850ms 유지한 뒤 해제한다. 실제 결정 간격에는 영상 수신과 연산 시간도 포함된다. 메뉴 입력은 별도 코드에 있다.
-- 보상은 3랩 전체 대비 추정 진행도 차이에 100을 곱하고 행동당 0.002를 뺀 값이다. 완주 보너스 10점은 순차 랩, 정지한 타이머, 결과 메뉴와 마지막 행동이 연결될 때만 적용한다. 미니맵 경로는 근사치이며 역방향 이동, 교차점과 지름길에서 오차가 날 수 있다. 인식이 불확실한 구간은 경험에서 제외한다. 실제 게임 종료와 외부 시간 제한을 구분한다.
-- 유효 경험이 5,000개가 되면 4개마다 Adam으로 자동 갱신한다. 그전까지 `updates 0`은 정상이다. 이후 145,000개에 걸쳐 ε가 1에서 0.1까지 줄어든다. `buffer`는 누적 유효 수이고 실제 저장은 최근 100,000개다. 배치 32, γ 0.995, 학습률 0.0001, 타깃 동기화 1,000개 간격이다. 설정은 config.yaml에 있다.
-- 평가 시에는 학습이 한 번 이상 진행된 세션이 필요하다. 주행 성능은 동일 조건의 무작위 비교군과 탐색을 끈 평가군에서 진행도, 측정 가능 비율, 완주율을 함께 비교한다. 탐색 모드는 자체 세션의 1% 단위로 보존한 경로 일부를 재생한다. 실기 입력 재현 정확도는 검증 전이다.
-
-## 저장과 복구
-
-공개본의 기본 경로는 `local_data/simple_rl/sessions/train`이다. `config.yaml`의 `storage`로 바꿀 수 있다. 실행 창에 표시된 Session 경로에서 현재 세션과 체크포인트를 확인한다. 이전 환경에서 이어서 학습할 때는 사용하던 데이터 폴더를 `storage`로 지정한다.
-
-| 위치 | 내용 |
-|---|---|
-| checkpoints/latest.pt | 신경망, 타깃망, Adam, 탐색 난수 상태, 갱신 수 |
-| replay_buffer/memory.sqlite | 유효 전이별 즉시 트랜잭션 저장 |
-| episodes | 행동별 JSONL, 에피소드 요약, 오류 진단 |
-| best_runs | 최고 보상·최대 진행도·최단 완주 MP4와 기준 기록 |
-| metrics.jsonl | 에피소드별 유효 비율, 누적 보상, 행동 횟수, 손실 |
-| recoveries.jsonl | 중단 원인, 진행 중이던 회차, 저장된 학습 수치, 재시도 간격 |
-| trajectories | 재현 가능한 행동 경로 |
-| evaluation | 평가 전용 로그와 영상 |
-
-입력 직전 프레임이 100ms 이상 오래됐으면 해당 행동을 건너뛰고 중립 입력을 보낸 뒤 새 관측으로 정책을 다시 계산한다. 캡처 단절, 컨트롤러 응답 시간 초과, HUD 손실 또는 메뉴 인식 지연으로 주행을 이어갈 수 없으면 자동 복구한다. 장치를 다시 열고 화면을 확인한 후 같은 회차를 재시도한다. 메뉴 입력의 응답이 유실되면 다음 화면을 먼저 확인한다. 중단 전 유효한 전이는 리플레이에 남고, 화면을 볼 수 없었던 구간에는 전이를 만들지 않는다. 연속 복구가 8회 실패하면 해당 원인과 로그 경로를 표시하며 종료한다.
-
-일반 종료와 주행 중 처리 가능한 예외에서는 체크포인트를 교체한다. 전원 차단 시에는 마지막 체크포인트 이후의 신경망 갱신이 유실될 수 있다. 이미 커밋된 경험은 다시 불러온다. MP4는 결정 시점의 화면을 시간에 맞춰 15fps로 저장한 확인용 영상이다.
-
-## 이 PC에서의 검증 · 2026-12-23
-
-컨트롤러 변경 → USB 등록 → HOME → 실행 중인 게임의 재도전 → 출발선 → 1회 → 일시정지·재시작 → 2회를 확인했다. 게임을 완전히 종료한 상태에서 처음부터 모든 메뉴를 선택하는 경로와 장시간 반복, 정상 3랩 완주는 이번에 실기로 검증하지 않았다.
-
-| 주행 | 행동 | 유효 경험 | 유효 비율 | 최고 추정 진행도 | 누적 보상 |
-|---|---:|---:|---:|---:|---:|
-| 1 | 176 | 156 | 88.6% | 1.54% | 0.907 |
-| 2 | 170 | 107 | 62.9% | 4.66% | 4.256 |
-
-두 주행 모두 무작위 탐색이었다. 합계 263개, 본 세션 갱신 0회다. 별도 임시 복사본에서만 워밍업을 64개로 낮추고 GPU 갱신 50회와 재로딩을 검증했다. 학습 성능 향상을 입증하는 결과는 아니다. 영상과 모델은 로컬에 있고 배포용 소스 ZIP에는 포함하지 않는다.
-
-## 개발 점검
-
-이 PC는 Python 3.10.6, PyTorch 2.7.1+cu128, RTX 4070 Ti, OpenCV 4.7, FFmpeg 환경으로 검증했다. 기존 환경을 그대로 사용한다. 새 환경은 FFmpeg를 PATH에 등록하고 CUDA에 맞는 PyTorch와 requirements.txt 의존성을 설치해야 한다. bridge는 기존 V0.26.3의 보드 프로토콜, HUD·메뉴 보정 자료와 화면 판독 코드만 분리했다. 다른 보드의 COM 번호와 장치 일련번호를 자동으로 허용하지 않는다.
-
-```powershell
 python -m unittest discover -s tests -v
+```
+
+실기를 사용하려면 Windows용 FFmpeg를 설치하고 `ffmpeg.exe`가 들어 있는 `bin` 폴더를 `PATH`에 추가합니다. CUDA를 사용하려면 Python과 NVIDIA 드라이버에 맞는 PyTorch 휠을 같은 가상환경에 설치합니다. 확인한 환경은 Python 3.10.6, PyTorch 2.7.1+cu128, RTX 4070 Ti입니다. 기본값 `device: auto`는 CUDA 사용이 가능하면 GPU를, 그 외에는 CPU를 선택합니다. [Git](https://git-scm.com/install/windows) · [Python](https://www.python.org/downloads/windows/) · [FFmpeg](https://ffmpeg.org/download.html) · [PyTorch](https://pytorch.org/get-started/locally/) · [PyTorch 2.7.1](https://pytorch.org/get-started/previous-versions/)
+
+```powershell
+ffmpeg -version
+ffmpeg -hide_banner -list_devices true -f dshow -i dummy
+python -m serial.tools.list_ports -v
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
+
+DirectShow 나열 명령은 `dummy` 입력을 사용하므로 장치 목록 출력 뒤에 입력 열기 오류가 나올 수 있습니다. 영상 장치 목록에서 `StreamLine Mini+ GC311G2`를 찾습니다.
+
+### 2. 캡처보드와 ESP32-S3 연결
+
+| 신호 | 연결 |
+| --- | --- |
+| 영상 | Switch 2 독 HDMI OUT → GC311G2 HDMI IN → GC311G2 USB → Windows PC |
+| PC 명령 | Windows PC USB → ESP32-S3 `COM/UART` |
+| 컨트롤러 입력 | ESP32-S3 `USB/OTG` → Switch 2 독 USB |
+
+USB 데이터 케이블을 사용합니다. 호환 기준은 CH343이 달린 듀얼 USB ESP32-S3와 GC311G2입니다. 장치 관리자에서 **포트(COM 및 LPT)** 에 CH343이 보이는지 확인합니다. 열거되지 않으면 케이블과 단자를 확인하고 CH343 드라이버를 설치합니다. 캡처 코드는 DirectShow에서 위 장치 이름을 찾아 1280×720, 60 FPS 모드를 요청합니다. 다른 캡처보드를 쓰려면 장치 선택과 화면 보정을 점검합니다. [캡처 코드](bridge/switch_view.py)
+
+### 3. 컨트롤러 펌웨어와 콘솔 설정
+
+1. `PA-SerialPrograms-Windows-x64-0.71.6-20261029.zip`을 풀고 `Firmware/PABotBase2-ESP32-S3-2026101400.bin`을 찾습니다. 배포 패키지에 이 파일이 들어 있는 것을 확인했습니다. 코드는 펌웨어 `2026101400`, 프로토콜 `2026061806`과 `NS2: Wired Controller` 모드 `0x1010`을 확인합니다. [호환성 검사](bridge/pabb2.py)
+2. PC에 ESP32-S3의 `COM/UART` 쪽을 연결합니다. Espressif Flash Download Tool에서 `ESP32-S3` → `Develop` → `UART`를 선택합니다. BIN 행을 체크하고 오프셋 `0x0`, 해당 COM 포트, 플래시 속도 `460800`을 지정한 뒤 `Start`를 누릅니다. 완료되면 보드의 `EN` 또는 `RESET`을 눌러 재부팅합니다. 이 프로젝트의 실행 시 통신 속도는 `921600`입니다.
+3. Switch 2의 **설정 → 컨트롤러 관련 메뉴(영문 Controllers & Accessories) → Pro 컨트롤러 유선 통신**을 켭니다. SerialPrograms의 **Virtual Console**에서 `Serial: PABotBase2`, 본인 COM 포트, `NS2: Wired Controller`를 선택하고 **컨트롤러 → 잡는 방법/순서 변경** 화면을 열고 Virtual Console 영상에 포커스를 둔 뒤 Enter를 눌러 유선 패드 등록을 확인합니다. 확인 후 SerialPrograms를 종료해 COM을 비웁니다.
+
+[SerialPrograms v0.71.6](https://github.com/PokemonAutomation/ComputerControl/releases/tag/v0.71.6-beta) · [ESP32-S3 setup](https://pokemonautomation.github.io/SetupGuide/Controllers/Controller-ESP32-S3.html) · [Espressif Flash Download Tool](https://dl.espressif.com/public/flash_download_tool.zip) · [WCH CH343 driver](https://www.wch.cn/downloads/CH343SER_EXE.html) · [Controller modes](https://pokemonautomation.github.io/SetupGuide/ControllerGuide.html) · [Nintendo 유선 컨트롤러 설정](https://en-americas-support.nintendo.com/app/answers/detail/a_id/26315/p/1076)
+
+### 4. 게임 화면과 첫 실행
+
+1. Switch 2 시스템 언어를 **한국어**로 설정합니다. 게임은 **오프라인 타임어택 → 마리오브라더스 서킷 → 스우푸 → 마하레이서 → 150cc**로 맞춥니다. 스마트 핸들, 자동 가속, 자이로를 모두 끕니다. HOME에서 시작하는 경로는 Mario Kart World가 맨 왼쪽 타일에 있는 배치를 사용합니다. [실험 조건](bridge/conditions20.json) · [화면 인식 설정](bridge/startup19/route.json)
+2. 캡처보드를 쓰는 OBS 소스 등 다른 영상 프로그램과 COM을 점유한 프로그램을 닫습니다. 아래 예시의 `COM5`를 실제 포트로, 일련번호를 `python -m serial.tools.list_ports -v`의 `SER=` 값으로 바꿉니다. 새 PowerShell을 열면 환경변수를 다시 설정합니다. `Check.cmd`는 장치 목록과 설정을 출력하고, `Screen.cmd`는 콘솔에 입력을 보내지 않고 캡처 화면의 상태를 판독합니다.
+
+```powershell
+$env:MKW_RL_COM_PORT = 'COM5'
+$env:MKW_RL_CONTROLLER_SERIAL = 'REPLACE_WITH_YOUR_CH343_SERIAL'
+.\Check.cmd
+.\Screen.cmd
+```
+
+3. **컨트롤러 → 잡는 방법/순서 변경** 화면에서 1P 슬롯을 비운 다음, 아래 명령으로 30초짜리 에피소드 한 번을 실행합니다. 패드 등록, 출발선 인식, 입력 전송과 세션 경로 출력을 확인합니다.
+
+```powershell
+.\Run_Current.cmd --episodes 1 --seconds 30 --telemetry
+```
+
+패드가 이미 1P에 등록돼 있다면 출발선에서 `--start grid`, 진행 중이거나 일시정지·재도전 화면에서는 `--start resume`을 붙일 수 있습니다. 중단하려면 `Ctrl+C`를 한 번 누르고 저장이 끝날 때까지 기다립니다.
+
+### 학습, 평가, 디버깅
+
+```powershell
+.\Run_Current.cmd --episodes 50 --seconds 30 --telemetry
+.\Run_Random.cmd --episodes 10 --seconds 30
+.\Run_Evaluation.cmd --episodes 10 --seconds 30
+```
+
+`train`은 활성 세션에서 모델과 경험을 읽어 재개합니다. `Reset_Simple_RL.cmd`는 기존 세션을 보존한 채 새 학습 ID를 만듭니다. `random`은 별도의 무작위 기준선이며, `eval`은 갱신 기록이 있는 체크포인트에서 탐색을 끄고 평가합니다. `Run_Explore.cmd`는 저장 경로 앞부분을 재현하는 별도 실험이며 `python main.py eval-explore`로 평가할 수 있습니다.
+
+같은 코스와 제한 시간에서 진행도, 유효 전이 비율, 복구 횟수, 완주율을 비교합니다. `peak`는 미니맵을 기준으로 한 3랩 전체 대비 최대 추정 진행도입니다. `--telemetry`를 사용하고 별도 터미널에서 대시보드를 열면 `http://127.0.0.1:18766/`에서 프레임, HID 입력, Q값, 보상 항목과 전이 제외 사유를 함께 볼 수 있습니다. 일반 주행 MP4도 모두 보관하려면 `--keep-video`를 붙입니다.
+
+```powershell
+.\Dashboard.cmd
+```
+
+아래 진단 명령은 대시보드와 별도의 터미널에서 실행합니다.
+
+```powershell
+.\Stats.cmd
+python main.py audit --video 'C:\path\to\run.mp4'
 python verify_replay.py
-python main.py audit --video "C:\path\to\recording.mp4"
+python main.py --help
 ```
 
-## 주행 모니터와 보상 분석
+`audit`는 기존 영상에서 미니맵 진행도와 관측 유효율을 점검합니다. `verify_replay.py`는 유효 경험 64개 이상이 있는 학습 리플레이를 읽어 최대 512개 전이로 임시 학습과 체크포인트 복원을 검증합니다.
 
-### 주행 패널티
+### 코드와 데이터 읽기
 
-진행도 보상, 행동 비용, 완주 보너스에 아래 패널티를 더한다.
+| 파일 | 역할 |
+| --- | --- |
+| [`main.py`](main.py), [`hardware.py`](hardware.py), [`bridge/`](bridge/) | CLI, 캡처, 컨트롤러, 메뉴 인식과 재시도 |
+| [`runner.py`](runner.py), [`learner.py`](learner.py) | 실기 주행 루프, DQN과 SQLite 리플레이 |
+| [`progress.py`](progress.py), [`driving_events.py`](driving_events.py), [`bridge/finish.py`](bridge/finish.py) | 진행도, 보상 이벤트, 3랩 완주 확인 |
+| [`sessions.py`](sessions.py), [`telemetry.py`](telemetry.py), [`dashboard.py`](dashboard.py) | 체크포인트·로그 저장, 텔레메트리, 읽기 전용 대시보드 |
+| [`tests/`](tests/), [`prompt_evals/`](prompt_evals/) | 코드 회귀 테스트와 개발 프롬프트 평가 |
 
-| 판정 | 기본 패널티 | 반영 단위 |
-|---|---:|---|
-| B 포함 입력 | −0.01 | 전송된 행동마다 |
-| 오프로드 | −0.35 | 신뢰 가능한 카트 마커가 보정한 미니맵 트랙 중심선에서 19px 이상 떨어진 상태가 0.32초 이상, 최소 3개 관측으로 확인될 때 이탈당 한 번 |
-| 김수한무 복구 | −2.00 | 복구 이미지가 직접 일치하거나, 주행 중 암전 뒤 같은 랩·타이머와 복구 이미지가 확인될 때 복구당 한 번. 이미지 일치도가 낮으면 충분한 암전 시간과 트랙 위 정지 위치도 확인 |
-| R 길게 누르기 | +0.006 | 실제 전진이 확인되고 이탈·복구가 없는 긴 R 입력당 한 번 |
-| R 연타 | −0.02 | 직전 짧은 R 입력 시작부터 750ms 안에 다시 짧게 눌렀을 때 |
+모델 입력은 84×84 회색조 프레임 네 장입니다. 21개 행동의 Q값을 계산하며 유효 전이 5,000건부터 기본 4건마다 업데이트합니다. 보상은 `100 × 진행도 변화 − 0.002`를 바탕으로 브레이크, 오프로드, 복구, R 입력과 검증된 완주를 반영합니다. 미니맵은 진행도 추정치이며 관측이 불확실한 전이는 저장에서 제외합니다. [학습과 보상 기본값](config.yaml)
 
-비용과 보너스, R 연타 간격은 `config.yaml`에서 조절한다. 미니맵 판정은 좁은 갓길이나 노면 재질을 구별하지 못한다. HUD나 마커가 사라진 것만으로는 이탈이나 복구가 확인되지 않는다. 전송 시점이 맞는 관측이 없으면 패널티는 에피소드 합계에 남고 리플레이에는 추가되지 않는다. 기존 행동 번호와 리플레이를 유지하고 18개 출력의 체크포인트는 자동으로 확장한다. 새 보상 기준의 최고 보상 영상은 `best_reward_v4.mp4`에 보관한다.
+세션 기본 위치는 `local_data/simple_rl/sessions/<그룹>/<세션 ID>/`이며 `config.yaml`의 `storage`로 변경할 수 있습니다. `checkpoints/latest.pt`에는 모델과 옵티마이저 상태를, `replay_buffer/memory.sqlite`에는 경험을 저장합니다. `metrics.jsonl`과 `episodes/`에는 요약과 행동 로그가, `best_runs/`와 `evaluation/`에는 대표 주행과 평가 자료가 쌓입니다.
 
-학습 터미널에서 기존 실행 명령에 `--telemetry`를 추가한다. 이미 재도전 메뉴에 있는 경우 기존과 같이 `--start resume`을 더한다.
+### 자주 겪는 문제
 
-```cmd
-Run_Current.cmd --episodes 400 --seconds 30 --telemetry
+| 증상 | 확인할 항목 |
+| --- | --- |
+| COM 연결이나 패드 등록 실패 | ESP32-S3 단자 방향, 장치 일련번호, `NS2: Wired Controller` 모드, 펌웨어 ID와 COM 점유 상태를 확인합니다. |
+| 영상 없음 | HDMI 입력, GC311G2의 USB 연결, DirectShow 장치 이름과 OBS 점유를 확인합니다. |
+| `unknown` 화면 | 한국어 UI와 실험 조건을 확인합니다. 저장된 `unknown_screen_*.jpg`를 보정 화면과 대조하고, 이미 등록된 패드로 출발선에서 다시 시도할 수 있습니다. |
+| `updates 0` | 유효 전이 수가 `warmup`에 도달했는지 확인합니다. 관측 유효율이 낮으면 HUD와 미니맵 인식을 확인합니다. |
+| CPU만 사용 | 같은 가상환경에서 `torch.cuda.is_available()`와 설치한 PyTorch 휠을 확인합니다. |
+
+실기에서 화면 캡처, 입력 전송, 경험 저장과 GPU 업데이트를 확인했습니다. 목표는 3랩을 안정적으로 완주한 뒤 같은 조건의 타임어택 세계 기록에 도전하는 것입니다. 게임과 펌웨어는 별도로 준비합니다.
+
+---
+
+## English
+
+A Windows reinforcement-learning project that drives Mario Kart World on a physical Nintendo Switch 2. A pixel-based DQN chooses actions from captured frames. An ESP32-S3 sends USB controller input, and HUD and minimap observations supply progress and driving-event rewards.
+
+### 1. Set up the PC
+
+The tested setup uses 64-bit Windows and Python 3.10. Install Git and Python, then clone the repository and create a virtual environment. The tests below can run without a console or controller. If PowerShell blocks environment activation, run `.venv\Scripts\activate.bat` in Command Prompt and continue in that shell.
+
+```powershell
+git clone https://github.com/ohij/ohij-mario-kart-world-RL-normal-version.git
+cd ohij-mario-kart-world-RL-normal-version
+py -3.10 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
 ```
 
-다른 터미널에서 `Dashboard.cmd`를 실행한다. 브라우저가 열리지 않으면 `http://127.0.0.1:18766/`에 접속한다. 데이터 그룹, 세션, 에피소드를 선택할 수 있다. 타임라인을 선택하면 해당 행동의 HID 입력, 보상 항목과 제외 사유, HUD 및 미니맵 판정, 행동별 Q값, 리플레이 추가 여부와 옵티마이저 업데이트를 확인할 수 있다. 실제 전송과 최대 Q 행동은 별도 표시한다. 무작위 탐색과 저장 경로 재생에서 Q값은 비교용이며 행동 선택에 사용하지 않는다.
+For console capture and video tools, install a Windows FFmpeg build and add its `bin` directory to `PATH`. To use an NVIDIA GPU, install a CUDA-enabled PyTorch wheel compatible with your Python version and GPU driver in the same virtual environment. The tested environment used Python 3.10.6, PyTorch 2.7.1+cu128 and an RTX 4070 Ti. With `device: auto`, the program selects CUDA when available and otherwise uses the CPU. [Git](https://git-scm.com/install/windows) · [Python](https://www.python.org/downloads/windows/) · [FFmpeg](https://ffmpeg.org/download.html) · [PyTorch](https://pytorch.org/get-started/locally/) · [PyTorch 2.7.1](https://pytorch.org/get-started/previous-versions/)
 
-기존 에피소드는 저장된 JSONL 항목과 영상만 표시한다. `--telemetry`로 기록한 에피소드는 같은 JSONL에 상세 항목을 추가하며, 실시간 화면과 신경망의 입력 4장은 초당 최대 4개 시점으로 샘플링한다. 실시간 이미지 파일은 최신 샘플만 유지한다. 종료 후 일반 에피소드의 전체 MP4도 타임라인에서 보고 싶다면 실행 명령에 `--keep-video`를 추가한다. 이 옵션은 모든 전체 주행 영상을 보관하므로 장기 실행 시 저장 공간을 확인한다. `--telemetry`는 무작위와 저장 경로 행동에서 Q값 비교를 위한 추가 추론을 수행한다.
+```powershell
+ffmpeg -version
+ffmpeg -hide_banner -list_devices true -f dshow -i dummy
+python -m serial.tools.list_ports -v
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
 
-첫 명령은 장치 입력 없이 테스트한다. 두 번째는 본 세션에 유효 경험이 64개 이상 있어야 하며 복사한 전이 최대 512개로 임시 학습한다. 세 번째는 기존 영상에서 미니맵 측정 가능 비율만 계산한다.
+The DirectShow listing command uses a dummy input, so an input-open error can appear after the device list. Look for `StreamLine Mini+ GC311G2` among the video devices.
+
+### 2. Connect the capture card and ESP32-S3
+
+| Signal | Cable path |
+| --- | --- |
+| Video | Switch 2 dock HDMI OUT → GC311G2 HDMI IN → GC311G2 USB → Windows PC |
+| PC commands | Windows PC USB → ESP32-S3 `COM/UART` |
+| Controller input | ESP32-S3 `USB/OTG` → Switch 2 dock USB |
+
+Use USB data cables. The supported hardware profile uses a dual-USB ESP32-S3 board with a CH343 bridge and a GC311G2 capture card. Look for CH343 under **Ports (COM & LPT)** in Device Manager. If it does not appear, check the cable and port and install the CH343 driver. The capture code looks for the DirectShow device name above and requests 1280×720 at 60 FPS. A different capture card requires checking device selection and screen calibration. [Capture code](bridge/switch_view.py)
+
+### 3. Flash the controller and configure the Switch
+
+1. Extract `PA-SerialPrograms-Windows-x64-0.71.6-20261029.zip` and locate `Firmware/PABotBase2-ESP32-S3-2026101400.bin`. This file was verified in the distribution package. The code checks firmware `2026101400`, protocol `2026061806`, and `NS2: Wired Controller` mode `0x1010`. [Compatibility checks](bridge/pabb2.py)
+2. Connect the ESP32-S3 `COM/UART` port to the PC. In the Espressif Flash Download Tool, select `ESP32-S3` → `Develop` → `UART`. Enable the BIN row, set offset `0x0`, select the board's COM port, set the flash speed to `460800`, and click `Start`. Press `EN` or `RESET` on the board after flashing. The project uses `921600` at runtime.
+3. On the Switch 2, enable **System Settings → Controllers & Accessories → Pro Controller Wired Communication**. In the SerialPrograms **Virtual Console**, select `Serial: PABotBase2`, your COM port, and `NS2: Wired Controller`. Open **Controllers → Change Grip/Order**, focus the Virtual Console video pane, and press Enter to verify wired registration. Close SerialPrograms afterward to release the COM port.
+
+[SerialPrograms v0.71.6](https://github.com/PokemonAutomation/ComputerControl/releases/tag/v0.71.6-beta) · [ESP32-S3 setup](https://pokemonautomation.github.io/SetupGuide/Controllers/Controller-ESP32-S3.html) · [Espressif Flash Download Tool](https://dl.espressif.com/public/flash_download_tool.zip) · [WCH CH343 driver](https://www.wch.cn/downloads/CH343SER_EXE.html) · [Controller modes](https://pokemonautomation.github.io/SetupGuide/ControllerGuide.html) · [Nintendo wired controller settings](https://en-americas-support.nintendo.com/app/answers/detail/a_id/26315/p/1076)
+
+### 4. Prepare the game and run the first episode
+
+1. Set the Switch 2 system language to **Korean**. Use **offline Time Trial → Mario Bros. Circuit → 스우푸 → 마하레이서 → 150cc**. The character and vehicle names are shown as they appear in the calibrated Korean UI. Disable Smart Steering, Auto-Accelerate, and gyro controls. The automated HOME route expects Mario Kart World in the leftmost tile. [Run conditions](bridge/conditions20.json) · [Menu recognition profile](bridge/startup19/route.json)
+2. Close OBS sources or other programs using the capture card, and release the board's COM port. Replace the example `COM5` with your port and set the serial number to the `SER=` value from `python -m serial.tools.list_ports -v`. Set both variables again in a new PowerShell session. `Check.cmd` prints device and configuration information. `Screen.cmd` identifies the current capture screen without sending controller input.
+
+```powershell
+$env:MKW_RL_COM_PORT = 'COM5'
+$env:MKW_RL_CONTROLLER_SERIAL = 'REPLACE_WITH_YOUR_CH343_SERIAL'
+.\Check.cmd
+.\Screen.cmd
+```
+
+3. Open **Controllers → Change Grip/Order** and free the player-one slot. Run the command below for one 30-second episode. Check that the controller registers, the starting grid is recognized, inputs are sent, and the console prints a session path.
+
+```powershell
+.\Run_Current.cmd --episodes 1 --seconds 30 --telemetry
+```
+
+If the controller is already registered as player one, add `--start grid` at the starting grid or `--start resume` from a race, pause, or retry screen. To stop, press `Ctrl+C` once and wait for the save to finish.
+
+### Training, evaluation, and debugging
+
+```powershell
+.\Run_Current.cmd --episodes 50 --seconds 30 --telemetry
+.\Run_Random.cmd --episodes 10 --seconds 30
+.\Run_Evaluation.cmd --episodes 10 --seconds 30
+```
+
+`train` resumes the active model and replay buffer. `Reset_Simple_RL.cmd` creates a new training session ID and preserves the previous session. `random` runs a separate random baseline. `eval` uses a checkpoint with training updates and disables exploration. `Run_Explore.cmd` is a separate experiment that replays a saved action prefix, and `python main.py eval-explore` evaluates it.
+
+Use the same course and time limit when comparing policies. Report progress, valid-transition coverage, recovery events, and completion rate together. `peak` is the estimated furthest progress across all three laps based on the minimap. Run training with `--telemetry` and start the dashboard in a separate terminal. At `http://127.0.0.1:18766/`, inspect frames, actual HID input, Q-values, reward components, and why transitions were excluded. Use `--keep-video` to retain full MP4s for ordinary episodes.
+
+```powershell
+.\Dashboard.cmd
+```
+
+Run the following diagnostics in a separate terminal from the dashboard.
+
+```powershell
+.\Stats.cmd
+python main.py audit --video 'C:\path\to\run.mp4'
+python verify_replay.py
+python main.py --help
+```
+
+`audit` checks minimap progress and observation coverage on an existing recording. `verify_replay.py` reads a training replay with at least 64 valid experiences, uses up to 512 transitions in a temporary training run, and verifies checkpoint restoration.
+
+### Source and data layout
+
+| Files | Responsibility |
+| --- | --- |
+| [`main.py`](main.py), [`hardware.py`](hardware.py), [`bridge/`](bridge/) | CLI, capture, controller, menu recognition and retries |
+| [`runner.py`](runner.py), [`learner.py`](learner.py) | Physical-console rollout loop, DQN, and SQLite replay |
+| [`progress.py`](progress.py), [`driving_events.py`](driving_events.py), [`bridge/finish.py`](bridge/finish.py) | Progress, reward events, and three-lap finish verification |
+| [`sessions.py`](sessions.py), [`telemetry.py`](telemetry.py), [`dashboard.py`](dashboard.py) | Checkpoints and logs, telemetry, and a read-only local dashboard |
+| [`tests/`](tests/), [`prompt_evals/`](prompt_evals/) | Regression tests and development prompt evaluation |
+
+The model receives four 84×84 grayscale frames and scores 21 actions. By default, updates begin after 5,000 valid transitions and run every four transitions. The base reward is `100 × change in progress − 0.002`, with adjustments for braking, off-track driving, recovery, R-button input, and a verified finish. Minimap progress is an estimate, and uncertain observations are excluded from replay. [Training and reward defaults](config.yaml)
+
+Sessions are stored under `local_data/simple_rl/sessions/<group>/<session ID>/` by default. Change `storage` in `config.yaml` to select another location. `checkpoints/latest.pt` stores the model and optimizer state, and `replay_buffer/memory.sqlite` stores experience. `metrics.jsonl` and `episodes/` contain summaries and per-action logs. Look in `best_runs/` and `evaluation/` for selected recordings and evaluation results.
+
+### Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| COM connection or controller registration fails | Check the ESP32-S3 port assignments, your serial number, `NS2: Wired Controller` mode, firmware ID, and whether another program holds the COM port. |
+| No video | Check HDMI input, the GC311G2 USB connection, the DirectShow device name, and whether OBS is holding the capture device. |
+| Screen is `unknown` | Check the Korean UI and run conditions. Compare the saved `unknown_screen_*.jpg` with the reference screens. With a registered controller, try starting from the verified grid. |
+| `updates 0` | Check the number of valid transitions against `warmup`. If coverage is low, inspect HUD and minimap recognition. |
+| CPU only | Check `torch.cuda.is_available()` and the installed PyTorch wheel in the active virtual environment. |
+
+Capture, input transmission, experience storage, and GPU updates have been verified on physical hardware. The experimental goal is to complete three laps reliably and then challenge the time-trial world record under the same conditions. Obtain the game and board firmware separately.
